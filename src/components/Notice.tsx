@@ -33,9 +33,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
+    borderWidth: 1,
     marginBottom: spacing.md,
   },
-  success: { backgroundColor: colors.successTint },
-  error: { backgroundColor: colors.dangerTint },
-  text: { flex: 1, fontSize: font.sm, fontWeight: '700' },
+  success: { backgroundColor: colors.successTint, borderColor: '#C9E6D7' },
+  error: { backgroundColor: colors.dangerTint, borderColor: '#F0CFCB' },
+  text: { flex: 1, fontSize: font.sm, fontWeight: '600', lineHeight: 20 },
 });

@@ -56,6 +56,14 @@ app/
   bill/[id].tsx               WhatsApp message + PDF share + delivery table
 ```
 
+## Design
+
+- [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) - palette, type scale, spacing,
+  component contracts, accessibility checklist, and what we deliberately skipped.
+- Tokens live in `src/theme/theme.ts`. The app is light-only, system font only
+  (for Gujarati/Devanagari coverage), and every touch target is at least 48 dp.
+- Money uses tabular numerals so totals do not jitter while steppers change.
+
 ## Rules that the code follows
 
 - Money is **integer paise**, quantity is **integer millilitres**. No floats anywhere.
@@ -95,3 +103,12 @@ No screen changes are needed. `npm run check:i18n` lists missing keys.
 
 `@expo/metro-runtime` was added only so `npm run web` (browser preview) works with
 expo-router. It is not used by the Android app build.
+
+## Visual QA status
+
+The UI pass (tokens, Home, Customers, Daily Entry, Customer detail, Bill,
+Settings, language picker) is typechecked, unit-tested and bundles for Android,
+but has not been checked on a physical phone yet (no device attached during this
+work). Before release, walk the list in
+[`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) on a low-end Android
+device, especially the 320 dp width and 200% font-size cases.

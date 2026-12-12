@@ -12,6 +12,7 @@ interface Props<T extends string> {
   onChange: (value: T) => void;
 }
 
+/** Two-or-more choice control. The active segment is solid: readable in sun. */
 export function Segmented<T extends string>({ options, value, onChange }: Props<T>) {
   return (
     <View style={styles.wrap}>
@@ -50,13 +51,13 @@ const styles = StyleSheet.create({
   },
   item: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 50,
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
   },
-  itemActive: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  itemActive: { backgroundColor: colors.primary },
   label: { fontSize: font.md, fontWeight: '700', color: colors.textMuted },
-  labelActive: { color: colors.primary },
+  labelActive: { color: colors.white },
 });

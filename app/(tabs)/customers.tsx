@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -65,52 +65,58 @@ export default function CustomersScreen() {
     }, [debounced, showInactive, t]),
   );
 
+  const totalPending = useMemo(
+    () => customers.reduce((sum, customer) => sum + Math.max(0, pending.get(customer.id) ?? 0), 0),
+    [customers, pending],
+  );
+
   const renderItem = ({ item }: { item: Customer }) => {
     const owes = pending.get(item.id) ?? 0;
+    const initial = item.name.trim().charAt(0).toUpperCase() || '?';
     return (
       <Card
         onPress={() => router.push(`/customer/${item.id}`)}
         style={[styles.row, item.active === 0 && styles.rowInactive]}
       >
+        <View style={[styles.avatar, item.active === 0 && styles.avatarInactive]}>
+          <Text style={styles.avatarText}>{initial}</Text>
+        </View>
+
         <View style={styles.rowMain}>
           <View style={styles.nameRow}>
             <Text style={styles.name} numberOfLines={1}>
               {item.name}
             </Text>
+            <View style={styles.qtyPill}>
+              <Text style={styles.qtyPillText}>
+                {mlToLitres(item.default_qty_ml)} {t('common.litre')}
+              </Text>
+            </View>
             {item.active === 0 ? (
               <View style={styles.inactiveTag}>
                 <Text style={styles.inactiveTagText}>{t('customers.inactive')}</Text>
               </View>
             ) : null}
           </View>
+
           <Text style={styles.meta} numberOfLines={1}>
-            {item.phone?.trim()
-              ? item.phone
-              : `${t('shift.' + item.shift)} · ${t('customers.perLitre')} ${formatRupees(
-                  item.rate_per_litre_paise,
-                )}`}
+            {t('shift.' + item.shift)} · {formatRupees(item.rate_per_litre_paise)}{' '}
+            {t('customers.perLitre')}
           </Text>
           {item.phone?.trim() ? (
-            <Text style={styles.meta} numberOfLines={1}>
-              {t('shift.' + item.shift)} · {t('customers.perLitre')}{' '}
-              {formatRupees(item.rate_per_litre_paise)}
+            <Text style={styles.metaFaint} numberOfLines={1}>
+              {item.phone}
             </Text>
           ) : null}
         </View>
 
         <View style={styles.rowRight}>
-          <Text style={styles.qty}>
-            {mlToLitres(item.default_qty_ml)} {t('common.litre')}
+          <Text style={[styles.owes, owes <= 0 && styles.settled]} numberOfLines={1}>
+            {formatRupees(owes)}
           </Text>
-          {owes > 0 ? (
-            <Text style={styles.owes} numberOfLines={1}>
-              {formatRupees(owes)}
-            </Text>
-          ) : (
-            <Text style={styles.settled} numberOfLines={1}>
-              {formatRupees(0)}
-            </Text>
-          )}
+          <Text style={styles.pendingLabel} numberOfLines={1}>
+            {t('customers.pending')}
+          </Text>
         </View>
       </Card>
     );
@@ -119,10 +125,20 @@ export default function CustomersScreen() {
   return (
     <Screen padded={false} style={styles.root}>
       <View style={styles.headerWrap}>
-        <Header title={t('customers.title')} subtitle={t('home.customersCount', { count: customers.length })} />
+        <Header
+          title={t('customers.title')}
+          subtitle={
+            loading
+              ? undefined
+              : t('customers.countPending', {
+                  count: customers.length,
+                  amount: formatRupees(totalPending),
+                })
+          }
+        />
 
         <View style={styles.searchRow}>
-          <Ionicons name="search" size={20} color={colors.textFaint} />
+          <Ionicons name="search" size={20} color={colors.textMuted} />
           <TextInput
             value={search}
             onChangeText={setSearch}
@@ -132,15 +148,26 @@ export default function CustomersScreen() {
             returnKeyType="search"
           />
           {search ? (
-            <Pressable onPress={() => setSearch('')} hitSlop={10}>
-              <Ionicons name="close-circle" size={20} color={colors.textFaint} />
+            <Pressable
+              onPress={() => setSearch('')}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+            >
+              <Ionicons name="close-circle" size={20} color={colors.textMuted} />
             </Pressable>
           ) : null}
         </View>
 
         <Pressable
           onPress={() => setShowInactive((v) => !v)}
-          style={({ pressed }) => [styles.chip, showInactive && styles.chipActive, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.chip,
+            showInactive && styles.chipActive,
+            pressed && styles.pressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityState={{ selected: showInactive }}
         >
           <Ionicons
             name={showInactive ? 'checkbox' : 'square-outline'}
@@ -199,57 +226,105 @@ export default function CustomersScreen() {
 
 const styles = StyleSheet.create({
   root: { paddingHorizontal: 0 },
-  headerWrap: { paddingHorizontal: spacing.lg },
+  headerWrap: { paddingHorizontal: spacing.lg + 4 },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1.5,
     borderColor: colors.border,
-    paddingHorizontal: spacing.md,
-    minHeight: 52,
+    paddingHorizontal: spacing.lg,
+    minHeight: 54,
   },
-  searchInput: { flex: 1, fontSize: font.md, color: colors.text, paddingVertical: spacing.sm },
+  searchInput: {
+    flex: 1,
+    fontSize: font.md,
+    color: colors.text,
+    paddingVertical: spacing.md,
+  },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
     marginTop: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  chipActive: { backgroundColor: colors.primaryTint },
+  chipActive: { backgroundColor: colors.primaryTint, borderColor: colors.primaryRing },
   chipText: { fontSize: font.sm, fontWeight: '700', color: colors.textMuted },
   chipTextActive: { color: colors.primary },
   pressed: { opacity: 0.7 },
-  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xxl },
+  list: {
+    paddingHorizontal: spacing.lg + 4,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
   listFlex: { flex: 1 },
   sep: { height: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
-  rowInactive: { opacity: 0.7 },
-  rowMain: { flex: 1, gap: 2 },
+
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md + 2,
+  },
+  rowInactive: { opacity: 0.66 },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarInactive: { backgroundColor: colors.surfaceMuted },
+  avatarText: { fontSize: font.lg, fontWeight: '800', color: colors.primary },
+  rowMain: { flex: 1, gap: 3 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { fontSize: font.lg, fontWeight: '800', color: colors.text, flexShrink: 1 },
+  name: { fontSize: 17, fontWeight: '800', color: colors.text, flexShrink: 1, letterSpacing: -0.2 },
+  qtyPill: {
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.pill,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  qtyPillText: { fontSize: 10, fontWeight: '800', color: colors.textMuted },
   inactiveTag: {
     backgroundColor: colors.surfaceMuted,
     borderRadius: radius.pill,
-    paddingHorizontal: 8,
+    paddingHorizontal: 7,
     paddingVertical: 2,
   },
   inactiveTagText: { fontSize: 10, fontWeight: '800', color: colors.textMuted },
-  meta: { fontSize: font.xs, color: colors.textMuted },
-  rowRight: { alignItems: 'flex-end', gap: 2 },
-  qty: { fontSize: font.md, fontWeight: '800', color: colors.text },
-  owes: { fontSize: font.sm, fontWeight: '800', color: colors.accent },
-  settled: { fontSize: font.xs, color: colors.success, fontWeight: '700' },
+  meta: { fontSize: font.xs, color: colors.textMuted, fontWeight: '500' },
+  metaFaint: { fontSize: font.xs, color: colors.textFaint, fontWeight: '500' },
+  rowRight: { alignItems: 'flex-end', gap: 1, minWidth: 72 },
+  owes: {
+    fontSize: font.md,
+    fontWeight: '800',
+    color: colors.accent,
+    fontVariant: ['tabular-nums'],
+  },
+  settled: { color: colors.success },
+  pendingLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: colors.textFaint,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   footer: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.lg + 4,
     paddingVertical: spacing.md,
     backgroundColor: colors.bg,
     borderTopWidth: 1,

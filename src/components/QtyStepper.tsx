@@ -28,7 +28,7 @@ export function QtyStepper({ valueMl, onChange, step = 250, max = 60000, disable
         accessibilityLabel={t('entry.removeQty', { qty: `${next} ${t('common.litre')}` })}
         style={({ pressed }) => [styles.btn, pressed && styles.pressed, !canDown && styles.off]}
       >
-        <Ionicons name="remove" size={26} color={canDown ? colors.primary : colors.textFaint} />
+        <Ionicons name="remove" size={28} color={canDown ? colors.primary : colors.textFaint} />
       </Pressable>
 
       <View style={styles.value}>
@@ -36,7 +36,7 @@ export function QtyStepper({ valueMl, onChange, step = 250, max = 60000, disable
           style={[styles.valueText, valueMl === 0 && styles.valueMuted]}
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.75}
+          minimumFontScale={0.7}
         >
           {valueMl === 0 ? t('entry.noMilk') : `${mlToLitres(valueMl)} ${t('common.litre')}`}
         </Text>
@@ -49,25 +49,36 @@ export function QtyStepper({ valueMl, onChange, step = 250, max = 60000, disable
         accessibilityLabel={t('entry.addQty', { qty: `${next} ${t('common.litre')}` })}
         style={({ pressed }) => [styles.btn, pressed && styles.pressed, !canUp && styles.off]}
       >
-        <Ionicons name="add" size={26} color={canUp ? colors.primary : colors.textFaint} />
+        <Ionicons name="add" size={28} color={canUp ? colors.primary : colors.textFaint} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  wrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   btn: {
-    width: 48,
-    height: 48,
+    width: 52,
+    height: 52,
     borderRadius: radius.sm,
     backgroundColor: colors.primaryTint,
+    borderWidth: 1,
+    borderColor: colors.primaryRing,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.7 },
-  off: { backgroundColor: colors.surfaceMuted },
-  value: { minWidth: 78, alignItems: 'center', paddingHorizontal: 2 },
-  valueText: { fontSize: font.md, fontWeight: '800', color: colors.text },
-  valueMuted: { color: colors.textFaint, fontWeight: '600' },
+  pressed: { opacity: 0.65, transform: [{ scale: 0.97 }] },
+  off: {
+    backgroundColor: colors.surfaceMuted,
+    borderColor: 'transparent',
+  },
+  value: { flex: 1, minWidth: 56, alignItems: 'center', paddingHorizontal: 2 },
+  valueText: {
+    fontSize: font.xl,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.4,
+    fontVariant: ['tabular-nums'],
+  },
+  valueMuted: { color: colors.textFaint, fontWeight: '700', fontSize: font.lg },
 });

@@ -16,8 +16,9 @@ export function Card({ children, style, onPress, muted = false }: PropsWithChild
   return (
     <Pressable
       onPress={onPress}
-      android_ripple={{ color: 'rgba(15,118,110,0.08)' }}
-      style={({ pressed }) => pressed && styles.pressed}
+      accessibilityRole="button"
+      android_ripple={{ color: 'rgba(11,107,99,0.08)' }}
+      style={({ pressed }) => [pressed && styles.pressed]}
     >
       {content}
     </Pressable>

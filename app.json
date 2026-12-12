@@ -24,7 +24,7 @@
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#0F766E"
+        "backgroundColor": "#0B6B63"
       },
       "permissions": [
         "android.permission.USE_BIOMETRIC",
@@ -43,7 +43,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0F766E",
+          "backgroundColor": "#0B6B63",
           "image": "./assets/images/icon.png",
           "imageWidth": 160,
           "resizeMode": "contain"
@@ -58,7 +58,7 @@
       [
         "expo-notifications",
         {
-          "color": "#0F766E"
+          "color": "#0B6B63"
         }
       ]
     ],

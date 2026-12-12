@@ -15,7 +15,16 @@ import { getCustomer } from '@/db/customers';
 import { deletePayment } from '@/db/payments';
 import { getCustomerPendingPaise, getMonthlyBill, type MonthlyBillResult } from '@/db/reports';
 import type { Customer, Delivery } from '@/db/schema';
-import { addDays, addMonths, daysInMonth, localeFor, monthLabel, weekdayIndex, weekdayShort } from '@/utils/dates';
+import {
+  addDays,
+  addMonths,
+  daysInMonth,
+  localeFor,
+  monthLabel,
+  todayISO,
+  weekdayIndex,
+  weekdayShort,
+} from '@/utils/dates';
 import { mlToLitres } from '@/utils/billing';
 import { formatRupees } from '@/utils/format';
 import { colors, font, radius, spacing } from '@/theme/theme';
@@ -90,6 +99,7 @@ export default function CustomerDetailScreen() {
   const firstIso = `${year}-${pad(month)}-01`;
   const total = daysInMonth(year, month);
   const offset = weekdayIndex(firstIso);
+  const today = todayISO();
 
   const refresh = () => {
     void load().catch(() => setError(t('errors.loadFailed')));
@@ -123,7 +133,13 @@ export default function CustomerDetailScreen() {
     <Screen scroll>
       <Header
         title={customer?.name ?? t('detail.title')}
-        subtitle={customer?.phone ?? (customer ? t(`shift.${customer.shift}`) : undefined)}
+        subtitle={
+          customer
+            ? `${t(`shift.${customer.shift}`)} · ${mlToLitres(customer.default_qty_ml)} ${
+                t('common.litre')
+              } · ${formatRupees(customer.rate_per_litre_paise)}/${t('common.litre')}`
+            : undefined
+        }
         onBack={() => router.back()}
         right={
           customer ? (
@@ -131,6 +147,7 @@ export default function CustomerDetailScreen() {
               onPress={() => router.push(`/customer/${customer.id}/edit`)}
               style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
               accessibilityRole="button"
+              accessibilityLabel={t('customers.edit')}
             >
               <Ionicons name="create-outline" size={22} color={colors.primary} />
             </Pressable>
@@ -148,15 +165,20 @@ export default function CustomerDetailScreen() {
       ) : (
         <>
           <Card style={styles.pendingCard}>
-            <Text style={styles.pendingLabel}>{t('detail.pendingAll')}</Text>
-            <Text
-              style={[styles.pendingValue, pending <= 0 && styles.pendingClear]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-            >
-              {formatRupees(pending)}
-            </Text>
+            <View style={styles.pendingIcon}>
+              <Ionicons name="wallet-outline" size={22} color={colors.accent} />
+            </View>
+            <View style={styles.pendingBody}>
+              <Text style={styles.pendingLabel}>{t('detail.pendingAll')}</Text>
+              <Text
+                style={[styles.pendingValue, pending <= 0 && styles.pendingClear]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.55}
+              >
+                {formatRupees(pending)}
+              </Text>
+            </View>
           </Card>
 
           <Card style={styles.summaryCard}>
@@ -250,36 +272,64 @@ export default function CustomerDetailScreen() {
                 const ml = rows.reduce((sum, r) => sum + r.qty_ml, 0);
                 const recorded = rows.length > 0;
                 const skipped = recorded && ml === 0;
+                const isToday = iso === today;
                 return (
                   <Pressable
                     key={iso}
                     onPress={() => setDayDate(iso)}
-                    style={({ pressed }) => [
-                      styles.cell,
-                      recorded && !skipped && styles.cellDone,
-                      skipped && styles.cellSkip,
-                      pressed && styles.pressed,
-                    ]}
+                    style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${day}`}
                   >
-                    <Text
+                    <View
                       style={[
-                        styles.cellDay,
-                        recorded && !skipped && styles.cellDayDone,
-                        skipped && styles.cellDaySkip,
+                        styles.cellInner,
+                        recorded && !skipped && styles.cellDone,
+                        skipped && styles.cellSkip,
+                        isToday && styles.cellToday,
                       ]}
                     >
-                      {day}
-                    </Text>
-                    {recorded && !skipped ? (
-                      <Text style={styles.cellQty} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                        {mlToLitres(ml)}
+                      <Text
+                        style={[
+                          styles.cellDay,
+                          recorded && !skipped && styles.cellDayDone,
+                          skipped && styles.cellDaySkip,
+                          isToday && styles.cellDayToday,
+                        ]}
+                      >
+                        {day}
                       </Text>
-                    ) : skipped ? (
-                      <Text style={styles.cellSkipMark}>×</Text>
-                    ) : null}
+                      {recorded && !skipped ? (
+                        <Text
+                          style={styles.cellQty}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.6}
+                        >
+                          {mlToLitres(ml)}
+                        </Text>
+                      ) : skipped ? (
+                        <Text style={styles.cellSkipMark}>×</Text>
+                      ) : null}
+                    </View>
                   </Pressable>
                 );
               })}
+            </View>
+
+            <View style={styles.legend}>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, styles.legendDelivered]} />
+                <Text style={styles.legendText}>{t('detail.legendDelivered')}</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, styles.legendSkipped]} />
+                <Text style={styles.legendText}>{t('detail.legendSkipped')}</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, styles.legendToday]} />
+                <Text style={styles.legendText}>{t('detail.today')}</Text>
+              </View>
             </View>
           </Card>
 
@@ -291,6 +341,9 @@ export default function CustomerDetailScreen() {
           ) : (
             data.payments.map((payment) => (
               <Card key={payment.id} style={styles.payRow}>
+                <View style={styles.payIcon}>
+                  <Ionicons name="cash-outline" size={18} color={colors.success} />
+                </View>
                 <View style={styles.payInfo}>
                   <Text style={styles.payAmount}>{formatRupees(payment.amount_paise)}</Text>
                   <Text style={styles.payMeta} numberOfLines={1}>
@@ -339,11 +392,11 @@ export default function CustomerDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  loading: { paddingVertical: spacing.xxl * 2, alignItems: 'center' },
+  loading: { paddingVertical: spacing.xxxl * 2, alignItems: 'center' },
   iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.sm,
+    width: 46,
+    height: 46,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -351,26 +404,64 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.7 },
-  pendingCard: { backgroundColor: colors.accentTint, borderColor: 'transparent' },
-  pendingLabel: { fontSize: font.sm, fontWeight: '700', color: colors.accent },
-  pendingValue: { fontSize: 34, fontWeight: '800', color: colors.accent, marginTop: 2 },
+
+  pendingCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.accentTint,
+    borderColor: '#EFD9BC',
+    paddingVertical: spacing.lg,
+  },
+  pendingIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pendingBody: { flex: 1 },
+  pendingLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.accent,
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
+  },
+  pendingValue: {
+    fontSize: font.display,
+    fontWeight: '800',
+    color: colors.accent,
+    letterSpacing: -1,
+    marginTop: 2,
+    fontVariant: ['tabular-nums'],
+  },
   pendingClear: { color: colors.success },
+
   summaryCard: { marginTop: spacing.md },
   monthRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: spacing.md,
+    gap: spacing.sm,
   },
   monthArrow: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  monthText: { flex: 1, textAlign: 'center', fontSize: font.md, fontWeight: '800', color: colors.text },
+  monthText: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: font.md,
+    fontWeight: '800',
+    color: colors.text,
+  },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -378,7 +469,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   summaryLabel: { fontSize: font.md, color: colors.textMuted },
-  summaryValue: { fontSize: font.md, fontWeight: '700', color: colors.text },
+  summaryValue: {
+    fontSize: font.md,
+    fontWeight: '700',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
   summaryRowStrong: {
     borderTopWidth: 1,
     borderTopColor: colors.border,
@@ -386,49 +482,90 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   summaryStrongText: { fontSize: font.lg, fontWeight: '800', color: colors.primary },
+
   actions: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
   actionBtn: { flex: 1 },
+
   sectionTitle: {
     fontSize: font.lg,
     fontWeight: '800',
     color: colors.text,
     marginTop: spacing.xl,
     marginBottom: spacing.sm,
+    letterSpacing: -0.3,
   },
-  calendarCard: { paddingVertical: spacing.md },
-  weekRow: { flexDirection: 'row', marginBottom: spacing.xs },
+
+  calendarCard: { paddingVertical: spacing.md, paddingHorizontal: spacing.sm },
+  weekRow: { flexDirection: 'row', marginBottom: spacing.xs, paddingHorizontal: 2 },
   weekday: {
     flex: 1,
     textAlign: 'center',
     fontSize: 11,
-    fontWeight: '700',
-    color: colors.textFaint,
+    fontWeight: '800',
+    color: colors.textMuted,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: {
-    width: `${100 / 7}%`,
-    height: 46,
+  cell: { width: `${100 / 7}%`, height: 48, padding: 1.5 },
+  cellInner: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.sm,
-    paddingHorizontal: 1,
   },
   cellDone: { backgroundColor: colors.primaryTint },
   cellSkip: { backgroundColor: colors.dangerTint },
+  cellToday: { borderWidth: 1.5, borderColor: colors.primary },
   cellDay: { fontSize: font.sm, fontWeight: '700', color: colors.textMuted },
   cellDayDone: { color: colors.primary },
   cellDaySkip: { color: colors.danger },
+  cellDayToday: { color: colors.primary, fontWeight: '800' },
   cellQty: { fontSize: 9, fontWeight: '800', color: colors.primary },
   cellSkipMark: { fontSize: 11, fontWeight: '800', color: colors.danger },
+
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingHorizontal: spacing.sm,
+  },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendDot: { width: 10, height: 10, borderRadius: 3 },
+  legendDelivered: { backgroundColor: colors.primaryRing },
+  legendSkipped: { backgroundColor: '#E7B4AE' },
+  legendToday: {
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+  },
+  legendText: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
+
   mutedText: { fontSize: font.sm, color: colors.textMuted },
   payRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.md,
     paddingVertical: spacing.md,
     marginBottom: spacing.sm,
   },
+  payIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
+    backgroundColor: colors.successTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   payInfo: { flex: 1 },
-  payAmount: { fontSize: font.lg, fontWeight: '800', color: colors.text },
+  payAmount: {
+    fontSize: font.lg,
+    fontWeight: '800',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
   payMeta: { fontSize: font.xs, color: colors.textMuted, marginTop: 2 },
   trash: { padding: spacing.sm },
 });

@@ -32,25 +32,31 @@ function ShiftCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.shift, pressed && styles.pressed]}
+      accessibilityLabel={shift === 'morning' ? t('home.morning') : t('home.evening')}
+      style={({ pressed }) => [styles.shift, saved && styles.shiftDone, pressed && styles.pressed]}
     >
-      <View style={[styles.shiftIcon, saved && styles.shiftIconDone]}>
-        <Ionicons
-          name={shift === 'morning' ? 'sunny-outline' : 'moon-outline'}
-          size={22}
-          color={saved ? colors.success : colors.accent}
-        />
+      <View style={styles.shiftTop}>
+        <View style={[styles.shiftIcon, saved && styles.shiftIconDone]}>
+          <Ionicons
+            name={shift === 'morning' ? 'sunny' : 'moon'}
+            size={20}
+            color={saved ? colors.success : colors.accent}
+          />
+        </View>
+        <Ionicons name="arrow-forward" size={18} color={colors.textFaint} />
       </View>
-      <Text style={styles.shiftTitle} numberOfLines={1}>
+
+      <Text style={styles.shiftTitle} numberOfLines={2}>
         {shift === 'morning' ? t('home.morning') : t('home.evening')}
       </Text>
-      <View style={styles.shiftStatus}>
+
+      <View style={[styles.statusPill, saved && styles.statusPillDone]}>
         <Ionicons
           name={saved ? 'checkmark-circle' : 'ellipse-outline'}
-          size={15}
-          color={saved ? colors.success : colors.textFaint}
+          size={14}
+          color={saved ? colors.success : colors.textMuted}
         />
-        <Text style={[styles.shiftStatusText, saved && styles.shiftStatusDone]} numberOfLines={1}>
+        <Text style={[styles.statusText, saved && styles.statusTextDone]} numberOfLines={1}>
           {saved ? t('entry.saved') : t('home.entryPending')}
         </Text>
       </View>
@@ -69,8 +75,15 @@ function Stat({
 }) {
   return (
     <View style={styles.stat}>
-      <Ionicons name={icon} size={20} color={colors.primary} />
-      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+      <View style={styles.statIcon}>
+        <Ionicons name={icon} size={18} color={colors.primary} />
+      </View>
+      <Text
+        style={styles.statValue}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.65}
+      >
         {value}
       </Text>
       <Text style={styles.statLabel} numberOfLines={2}>
@@ -112,12 +125,14 @@ export default function HomeScreen() {
   );
 
   const nothingYet = stats !== null && stats.totalCustomers === 0;
+  const storeName = vendorName.trim() || t('appName');
 
   return (
     <Screen scroll>
       <Header
+        eyebrow={storeName}
         title={formatDate(today, localeFor(i18n.language))}
-        subtitle={vendorName.trim() || t('appName')}
+        subtitle={stats ? t('home.customersCount', { count: stats.totalCustomers }) : undefined}
       />
 
       {error ? <Notice message={error} tone="error" /> : null}
@@ -131,8 +146,7 @@ export default function HomeScreen() {
       {nothingYet ? (
         <EmptyState
           icon="people-outline"
-          title={t('customers.empty')}
-          body={t('home.emptyCustomers')}
+          title={t('home.emptyCustomers')}
           actionLabel={t('customers.add')}
           onAction={() => router.push('/customer/new')}
         />
@@ -141,35 +155,47 @@ export default function HomeScreen() {
       {stats && !nothingYet ? (
         <>
           <Card style={styles.hero} onPress={() => router.push('/customers')}>
+            <View pointerEvents="none" style={styles.heroOrb} />
+            <View pointerEvents="none" style={styles.heroOrbSmall} />
+
             <View style={styles.heroTop}>
               <Text style={styles.heroLabel}>{t('home.pending')}</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+              <View style={styles.heroChevron}>
+                <Ionicons name="arrow-forward" size={16} color={colors.white} />
+              </View>
             </View>
+
             <Text
               style={[styles.heroAmount, stats.pendingPaise <= 0 && styles.heroAmountClear]}
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.6}
+              minimumFontScale={0.55}
             >
               {formatRupees(stats.pendingPaise)}
             </Text>
-            <Text style={styles.heroSub}>
-              {t('home.customersCount', { count: stats.totalCustomers })}
-            </Text>
+
+            <View style={styles.heroDivider} />
+            <View style={styles.heroBottom}>
+              <Ionicons name="people-outline" size={16} color={colors.onHeroMuted} />
+              <Text style={styles.heroSub}>
+                {t('home.customersCount', { count: stats.totalCustomers })}
+              </Text>
+            </View>
           </Card>
 
-          <View style={styles.statsRow}>
+          <Card style={styles.statCard}>
             <Stat
               icon="water-outline"
               label={t('home.deliveredToday')}
               value={`${mlToLitres(stats.todayMl)} ${t('common.litre')}`}
             />
+            <View style={styles.statDivider} />
             <Stat
               icon="cash-outline"
               label={t('home.today')}
               value={formatRupees(stats.todayAmountPaise)}
             />
-          </View>
+          </Card>
 
           <View style={styles.shiftRow}>
             <ShiftCard
@@ -203,37 +229,96 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  loading: { paddingVertical: spacing.xxl * 2, alignItems: 'center' },
-  hero: { backgroundColor: colors.primary, borderColor: colors.primary, paddingVertical: spacing.xl },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  loading: { paddingVertical: spacing.xxxl * 2, alignItems: 'center' },
+
+  hero: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+    paddingVertical: spacing.xl,
+    overflow: 'hidden',
+  },
+  heroOrb: {
+    position: 'absolute',
+    right: -70,
+    top: -90,
+    width: 210,
+    height: 210,
+    borderRadius: 105,
+    backgroundColor: colors.heroWash,
+  },
+  heroOrbSmall: {
+    position: 'absolute',
+    right: 40,
+    bottom: -70,
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    backgroundColor: colors.heroWash,
+  },
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   heroLabel: {
-    fontSize: font.sm,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.82)',
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.onHeroMuted,
     textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 1.2,
+  },
+  heroChevron: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   heroAmount: {
-    fontSize: 42,
+    fontSize: font.hero,
     fontWeight: '800',
     color: colors.white,
-    marginTop: spacing.xs,
-    letterSpacing: -1,
+    marginTop: spacing.sm,
+    letterSpacing: -1.4,
+    fontVariant: ['tabular-nums'],
   },
-  heroAmountClear: { color: '#D7F5E6' },
-  heroSub: { fontSize: font.sm, color: 'rgba(255,255,255,0.8)', marginTop: spacing.xs },
-  statsRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
-  stat: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: 4,
+  heroAmountClear: { color: '#D9F4E7' },
+  heroDivider: {
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
   },
-  statValue: { fontSize: font.lg, fontWeight: '800', color: colors.text },
-  statLabel: { fontSize: font.xs, color: colors.textMuted, fontWeight: '600' },
+  heroBottom: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  heroSub: { fontSize: font.sm, color: colors.onHeroMuted, fontWeight: '600' },
+
+  statCard: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    marginTop: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  stat: { flex: 1, paddingHorizontal: spacing.sm, gap: 4 },
+  statIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  statValue: {
+    fontSize: font.lg,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
+  },
+  statLabel: { fontSize: font.xs, color: colors.textMuted, fontWeight: '600', lineHeight: 16 },
+  statDivider: { width: 1, backgroundColor: colors.border, marginVertical: 4 },
+
   shiftRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
   shift: {
     flex: 1,
@@ -241,10 +326,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.md,
-    minHeight: 116,
+    padding: spacing.lg,
+    minHeight: 138,
+    justifyContent: 'space-between',
   },
-  pressed: { opacity: 0.8 },
+  shiftDone: { borderColor: '#C9E6D7' },
+  shiftTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   shiftIcon: {
     width: 38,
     height: 38,
@@ -252,12 +339,30 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentTint,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
   },
   shiftIconDone: { backgroundColor: colors.successTint },
-  shiftTitle: { fontSize: font.md, fontWeight: '800', color: colors.text },
-  shiftStatus: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  shiftStatusText: { fontSize: font.xs, color: colors.textFaint, flex: 1, fontWeight: '600' },
-  shiftStatusDone: { color: colors.success },
+  shiftTitle: {
+    fontSize: font.md,
+    fontWeight: '800',
+    color: colors.text,
+    marginTop: spacing.sm,
+    lineHeight: 21,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginTop: spacing.sm,
+  },
+  statusPillDone: { backgroundColor: colors.successTint },
+  statusText: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  statusTextDone: { color: colors.success },
+
+  pressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },
   cta: { marginTop: spacing.lg, marginBottom: spacing.sm },
 });

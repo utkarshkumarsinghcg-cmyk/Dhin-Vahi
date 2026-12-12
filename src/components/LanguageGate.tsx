@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -33,6 +34,9 @@ export function LanguageGate() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.mark}>
+          <Ionicons name="water" size={30} color={colors.white} />
+        </View>
         <Text style={styles.brand}>{t('appName')}</Text>
         <Text style={styles.title}>{t('onboarding.title')}</Text>
         <Text style={styles.subtitle}>{t('onboarding.subtitle')}</Text>
@@ -46,10 +50,18 @@ export function LanguageGate() {
                 onPress={() => pick(lang.code)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
-                style={({ pressed }) => [styles.item, active && styles.itemActive, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.item,
+                  active && styles.itemActive,
+                  pressed && styles.pressed,
+                ]}
               >
                 <Text style={[styles.native, active && styles.nativeActive]}>{lang.nativeName}</Text>
-                <Text style={styles.code}>{lang.code.toUpperCase()}</Text>
+                <Ionicons
+                  name={active ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={22}
+                  color={active ? colors.primary : colors.textFaint}
+                />
               </Pressable>
             );
           })}
@@ -83,13 +95,22 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
   content: { padding: spacing.xl, paddingBottom: spacing.xxl },
+  mark: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.lg,
+  },
   brand: {
     fontSize: font.sm,
     fontWeight: '800',
     letterSpacing: 2,
     color: colors.primary,
     textTransform: 'uppercase',
-    marginBottom: spacing.xxl,
+    marginBottom: spacing.sm,
   },
   title: { fontSize: font.display, fontWeight: '800', color: colors.text, lineHeight: 40 },
   subtitle: {

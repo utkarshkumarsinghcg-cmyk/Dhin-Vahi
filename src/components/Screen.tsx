@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '@/theme/theme';
+import { colors, layout, spacing } from '@/theme/theme';
 
 interface Props {
   scroll?: boolean;
@@ -45,6 +45,6 @@ export function Screen({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   root: { backgroundColor: colors.bg },
-  padded: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  scrollContent: { paddingBottom: spacing.xxl * 2 },
+  padded: { paddingHorizontal: layout.screenPad, paddingTop: spacing.sm },
+  scrollContent: { paddingBottom: spacing.xxxl },
 });

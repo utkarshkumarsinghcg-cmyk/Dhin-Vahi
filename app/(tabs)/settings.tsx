@@ -26,7 +26,7 @@ import { useApp } from '@/store/app';
 import { mlToLitres } from '@/utils/billing';
 import { cancelDailyReminder, scheduleDailyReminder } from '@/utils/reminders';
 import { parseQuantityMl, parseRatePaise } from '@/utils/validation';
-import { colors, font, radius, spacing } from '@/theme/theme';
+import { colors, font, layout, radius, spacing } from '@/theme/theme';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -195,14 +195,14 @@ export default function SettingsScreen() {
   return (
     <Screen padded={false}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Header title={t('tabs.settings')} />
+        <Header title={t('tabs.settings')} subtitle={t('settings.dataNote')} />
 
         {error ? <Notice message={error} tone="error" /> : null}
         <Notice message={notice} />
 
         <Section title={t('settings.language')}>
-          <View style={styles.langWrap}>
-            {readyLanguages().map((lang) => {
+          <Card style={styles.langCard}>
+            {readyLanguages().map((lang, index) => {
               const active = lang.code === language;
               return (
                 <Pressable
@@ -211,18 +211,25 @@ export default function SettingsScreen() {
                     void changeLanguage(lang.code);
                   }}
                   style={({ pressed }) => [
-                    styles.langChip,
-                    active && styles.langChipActive,
+                    styles.langRow,
+                    index > 0 && styles.langRowDivider,
                     pressed && styles.pressed,
                   ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                 >
-                  <Text style={[styles.langChipText, active && styles.langChipTextActive]}>
+                  <Text style={[styles.langName, active && styles.langNameActive]}>
                     {lang.nativeName}
                   </Text>
+                  <Ionicons
+                    name={active ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={22}
+                    color={active ? colors.primary : colors.textFaint}
+                  />
                 </Pressable>
               );
             })}
-          </View>
+          </Card>
         </Section>
 
         <Section title={t('settings.defaults')}>
@@ -268,10 +275,11 @@ export default function SettingsScreen() {
                 onValueChange={(value) => {
                   void toggleReminder(value);
                 }}
-                trackColor={{ true: colors.primary, false: colors.border }}
+                trackColor={{ true: colors.primary, false: colors.borderStrong }}
                 thumbColor={colors.white}
               />
             </View>
+            <View style={styles.rule} />
             <Segmented
               value={String(reminderHour)}
               onChange={(hour) => {
@@ -302,7 +310,13 @@ export default function SettingsScreen() {
                   onPress={() => setPinModal(true)}
                   style={styles.flexBtn}
                 />
-                <Button title={t('pin.turnOff')} variant="danger" size="md" onPress={turnOffPin} style={styles.flexBtn} />
+                <Button
+                  title={t('pin.turnOff')}
+                  variant="danger"
+                  size="md"
+                  onPress={turnOffPin}
+                  style={styles.flexBtn}
+                />
               </View>
             ) : (
               <Button
@@ -319,19 +333,26 @@ export default function SettingsScreen() {
         <Section title={t('settings.backup')}>
           <Card muted>
             <View style={styles.backupRow}>
-              <Ionicons name="cloud-upload-outline" size={22} color={colors.textFaint} />
-              <Text style={styles.rowMeta}>{t('settings.backupSoon')}</Text>
+              <View style={styles.backupIcon}>
+                <Ionicons name="cloud-upload-outline" size={20} color={colors.textMuted} />
+              </View>
+              <Text style={styles.backupText}>{t('settings.backupSoon')}</Text>
             </View>
           </Card>
         </Section>
 
         <Section title={t('settings.about')}>
-          <Card style={styles.card}>
-            <Text style={styles.aboutName}>{t('appName')}</Text>
-            <Text style={styles.rowMeta}>
-              {t('settings.version', { version: Constants.expoConfig?.version ?? '1.0.0' })}
-            </Text>
-            <Text style={[styles.rowMeta, styles.dataNote]}>{t('settings.dataNote')}</Text>
+          <Card style={styles.aboutCard}>
+            <View style={styles.aboutMark}>
+              <Ionicons name="water" size={22} color={colors.primary} />
+            </View>
+            <View style={styles.aboutBody}>
+              <Text style={styles.aboutName}>{t('appName')}</Text>
+              <Text style={styles.rowMeta}>
+                {t('settings.version', { version: Constants.expoConfig?.version ?? '1.0.0' })}
+              </Text>
+              <Text style={[styles.rowMeta, styles.dataNote]}>{t('settings.dataNote')}</Text>
+            </View>
           </Card>
         </Section>
 
@@ -351,44 +372,73 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl * 2 },
+  content: {
+    paddingHorizontal: layout.screenPad,
+    paddingBottom: spacing.xxxl,
+  },
   section: { marginTop: spacing.xl },
   sectionTitle: {
-    fontSize: font.sm,
+    fontSize: 11,
     fontWeight: '800',
     color: colors.textMuted,
     textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 1,
     marginBottom: spacing.sm,
   },
-  card: { gap: spacing.sm },
+  card: { gap: spacing.md },
   twoCol: { flexDirection: 'row', gap: spacing.md },
   col: { flex: 1 },
-  langWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  langChip: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    minHeight: 52,
-    justifyContent: 'center',
+
+  langCard: { paddingVertical: 0, paddingHorizontal: 0, overflow: 'hidden' },
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 58,
+    paddingHorizontal: spacing.lg,
   },
-  langChipActive: { backgroundColor: colors.primaryTint, borderColor: colors.primary },
-  langChipText: { fontSize: font.md, fontWeight: '700', color: colors.text },
-  langChipTextActive: { color: colors.primary },
-  pressed: { opacity: 0.7 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  langRowDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  langName: { fontSize: font.lg, fontWeight: '600', color: colors.text },
+  langNameActive: { fontWeight: '800', color: colors.primary },
+  pressed: { opacity: 0.66, backgroundColor: colors.surfaceMuted },
+
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   switchLabel: { flex: 1 },
   rowTitle: { fontSize: font.md, fontWeight: '800', color: colors.text },
-  rowMeta: { fontSize: font.sm, color: colors.textMuted, marginTop: 2 },
-  dot: { width: 14, height: 14, borderRadius: radius.pill, backgroundColor: colors.border },
+  rowMeta: { fontSize: font.sm, color: colors.textMuted, marginTop: 3, lineHeight: 20 },
+  rule: { height: 1, backgroundColor: colors.border },
+  dot: { width: 14, height: 14, borderRadius: radius.pill, backgroundColor: colors.borderStrong },
   dotOn: { backgroundColor: colors.success },
   pinActions: { flexDirection: 'row', gap: spacing.md },
   flexBtn: { flex: 1 },
+
   backupRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  aboutName: { fontSize: font.lg, fontWeight: '800', color: colors.text },
-  dataNote: { lineHeight: 20 },
+  backupIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backupText: { flex: 1, fontSize: font.sm, color: colors.textMuted, lineHeight: 20 },
+
+  aboutCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  aboutMark: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aboutBody: { flex: 1 },
+  aboutName: { fontSize: font.lg, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+  dataNote: { marginTop: spacing.sm, lineHeight: 20 },
   reset: { marginTop: spacing.xxl },
 });

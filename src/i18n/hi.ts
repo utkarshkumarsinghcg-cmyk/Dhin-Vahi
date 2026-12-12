@@ -54,6 +54,7 @@ export default {
     reactivate: 'फिर चालू करें',
     viewBills: 'बिल देखें',
     pending: 'बकाया',
+    countPending: '{{count}} ग्राहक · {{amount}} बाकी',
     monthly: 'इस महीने',
   },
   shift: { morning: 'सुबह', evening: 'शाम', both: 'दोनों' },
@@ -97,6 +98,9 @@ export default {
     qtyUpdated: 'मात्रा बदली',
     noMilkOn: '"दूध नहीं" दर्ज किया',
     markNoMilk: 'इस दिन दूध नहीं',
+    legendDelivered: 'पहुँचाया',
+    legendSkipped: 'दूध नहीं',
+    today: 'आज',
   },
   bill: {
     title: 'महीने का बिल',

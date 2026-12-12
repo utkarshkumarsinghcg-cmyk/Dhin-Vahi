@@ -25,7 +25,7 @@ import type { Shift } from '@/db/schema';
 import { mlToLitres } from '@/utils/billing';
 import { addDays, formatDate, localeFor, todayISO } from '@/utils/dates';
 import { formatRupees } from '@/utils/format';
-import { colors, font, radius, spacing } from '@/theme/theme';
+import { colors, font, layout, radius, spacing } from '@/theme/theme';
 
 const EntryRowView = memo(function EntryRowView({
   row,
@@ -38,6 +38,9 @@ const EntryRowView = memo(function EntryRowView({
 }) {
   const { t } = useTranslation();
   const skipped = qty === 0;
+  const rate = row.saved_rate_per_litre_paise ?? row.rate_per_litre_paise;
+  const linePaise = Math.round((qty * rate) / 1000);
+
   return (
     <View style={[styles.row, skipped && styles.rowSkipped]}>
       <View style={styles.rowTop}>
@@ -46,7 +49,7 @@ const EntryRowView = memo(function EntryRowView({
             {row.name}
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
-            {formatRupees(row.rate_per_litre_paise)} {t('common.perLitre')} ·{' '}
+            {formatRupees(row.rate_per_litre_paise)} {t('customers.perLitre')} ·{' '}
             {mlToLitres(row.default_qty_ml)} {t('common.litre')}
           </Text>
         </View>
@@ -54,21 +57,46 @@ const EntryRowView = memo(function EntryRowView({
         <Pressable
           onPress={() => onChange(row.id, skipped ? row.default_qty_ml : 0)}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.skip, skipped && styles.skipActive, pressed && styles.pressed]}
+          accessibilityState={{ selected: skipped }}
+          style={({ pressed }) => [
+            styles.skip,
+            skipped && styles.skipActive,
+            pressed && styles.pressed,
+          ]}
+          hitSlop={4}
         >
+          <Ionicons
+            name={skipped ? 'checkmark-circle' : 'remove-circle-outline'}
+            size={16}
+            color={skipped ? colors.accent : colors.textMuted}
+          />
           <Text style={[styles.skipText, skipped && styles.skipTextActive]} numberOfLines={1}>
             {t('entry.noMilk')}
           </Text>
         </Pressable>
       </View>
 
-      <QtyStepper valueMl={qty} onChange={(ml) => onChange(row.id, ml)} />
-      {row.saved_qty_ml !== null ? (
-        <View style={styles.savedTag}>
-          <Ionicons name="checkmark-circle" size={13} color={colors.success} />
-          <Text style={styles.savedText}>{t('entry.saved')}</Text>
+      <View style={styles.rowBottom}>
+        <View style={styles.stepperWrap}>
+          <QtyStepper valueMl={qty} onChange={(ml) => onChange(row.id, ml)} />
         </View>
-      ) : null}
+
+        <View style={styles.lineAmount}>
+          <Text style={[styles.amountText, skipped && styles.amountMuted]} numberOfLines={1}>
+            {skipped ? '—' : formatRupees(linePaise)}
+          </Text>
+          {row.saved_qty_ml !== null ? (
+            <View style={styles.savedTag}>
+              <Ionicons name="checkmark-circle" size={12} color={colors.success} />
+              <Text style={styles.savedText}>{t('entry.saved')}</Text>
+            </View>
+          ) : (
+            <Text style={styles.amountHint} numberOfLines={1}>
+              {t('entry.changeQty')}
+            </Text>
+          )}
+        </View>
+      </View>
     </View>
   );
 });
@@ -78,9 +106,17 @@ export default function EntryScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ shift?: string; date?: string }>();
 
-  const [date, setDate] = useState(params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : todayISO());
+  const [date, setDate] = useState(
+    params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : todayISO(),
+  );
   const [shift, setShift] = useState<Shift>(
-    params.shift === 'evening' ? 'evening' : params.shift === 'morning' ? 'morning' : new Date().getHours() < 13 ? 'morning' : 'evening',
+    params.shift === 'evening'
+      ? 'evening'
+      : params.shift === 'morning'
+        ? 'morning'
+        : new Date().getHours() < 13
+          ? 'morning'
+          : 'evening',
   );
   const [rows, setRows] = useState<EntryRow[]>([]);
   const [quantities, setQuantities] = useState<Map<number, number>>(new Map());
@@ -208,9 +244,11 @@ export default function EntryScreen() {
             onPress={() => confirmDiscard(() => setDate((d) => addDays(d, -1)))}
             style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
             accessibilityRole="button"
+            accessibilityLabel={t('entry.yesterday')}
           >
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
+
           <Pressable
             onPress={() => confirmDiscard(() => setDate(todayISO()))}
             style={({ pressed }) => [styles.dateField, pressed && styles.pressed]}
@@ -220,10 +258,12 @@ export default function EntryScreen() {
               {isToday ? t('home.today') : formatDate(date, localeFor(i18n.language))}
             </Text>
           </Pressable>
+
           <Pressable
             onPress={() => confirmDiscard(() => setDate((d) => addDays(d, 1)))}
             style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
             accessibilityRole="button"
+            accessibilityLabel={t('entry.tomorrow')}
           >
             <Ionicons name="chevron-forward" size={22} color={colors.text} />
           </Pressable>
@@ -277,13 +317,18 @@ export default function EntryScreen() {
       {rows.length > 0 ? (
         <View style={styles.footer}>
           <View style={styles.totals}>
-            <View>
+            <View style={styles.totalBlock}>
               <Text style={styles.totalLabel}>{t('entry.totalQty')}</Text>
               <Text style={styles.totalValue}>
                 {mlToLitres(totals.ml)} {t('common.litre')}
               </Text>
             </View>
-            <Text style={styles.totalAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            <Text
+              style={styles.totalAmount}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+            >
               {formatRupees(totals.amountPaise)}
             </Text>
           </View>
@@ -303,12 +348,17 @@ export default function EntryScreen() {
 
 const styles = StyleSheet.create({
   root: { paddingHorizontal: 0 },
-  headerWrap: { paddingHorizontal: spacing.lg },
-  dateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
+  headerWrap: { paddingHorizontal: layout.screenPad },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
   arrow: {
     width: 48,
     height: 48,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -318,7 +368,7 @@ const styles = StyleSheet.create({
   dateField: {
     flex: 1,
     height: 48,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -326,14 +376,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
   },
   dateText: { fontSize: font.md, fontWeight: '800', color: colors.text },
   pressed: { opacity: 0.7 },
-  hint: { fontSize: font.xs, color: colors.textMuted, marginTop: spacing.md },
+  hint: {
+    fontSize: font.xs,
+    color: colors.textMuted,
+    marginTop: spacing.md,
+    lineHeight: 18,
+  },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg },
+  list: {
+    paddingHorizontal: layout.screenPad,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
+  },
   listFlex: { flex: 1 },
   sep: { height: spacing.sm },
+
   row: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -345,21 +406,44 @@ const styles = StyleSheet.create({
   rowSkipped: { backgroundColor: colors.surfaceMuted, borderColor: 'transparent' },
   rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   rowInfo: { flex: 1 },
-  name: { fontSize: font.lg, fontWeight: '800', color: colors.text },
-  meta: { fontSize: font.xs, color: colors.textMuted, marginTop: 2 },
+  name: { fontSize: font.lg, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
+  meta: { fontSize: font.xs, color: colors.textMuted, marginTop: 2, fontWeight: '500' },
   skip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 40,
     paddingHorizontal: spacing.md,
-    paddingVertical: 8,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  skipActive: { backgroundColor: colors.accentTint },
+  skipActive: { backgroundColor: colors.accentTint, borderColor: '#EFD3AD' },
   skipText: { fontSize: font.xs, fontWeight: '800', color: colors.textMuted },
   skipTextActive: { color: colors.accent },
-  savedTag: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  savedText: { fontSize: 11, fontWeight: '700', color: colors.success },
+
+  rowBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: 2,
+  },
+  stepperWrap: { flex: 1 },
+  lineAmount: { width: 66, alignItems: 'flex-end', gap: 2 },
+  amountText: {
+    fontSize: font.md,
+    fontWeight: '800',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  amountMuted: { color: colors.textFaint },
+  amountHint: { fontSize: 9, color: colors.textFaint, fontWeight: '700' },
+  savedTag: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  savedText: { fontSize: 10, fontWeight: '700', color: colors.success },
+
   footer: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: layout.screenPad,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
     backgroundColor: colors.surface,
@@ -368,7 +452,26 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   totals: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  totalLabel: { fontSize: font.xs, fontWeight: '700', color: colors.textMuted },
-  totalValue: { fontSize: font.lg, fontWeight: '800', color: colors.text },
-  totalAmount: { fontSize: font.xl, fontWeight: '800', color: colors.primary, marginLeft: spacing.sm },
+  totalBlock: { gap: 1 },
+  totalLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  totalValue: {
+    fontSize: font.lg,
+    fontWeight: '800',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  totalAmount: {
+    fontSize: font.xxl,
+    fontWeight: '800',
+    color: colors.primary,
+    marginLeft: spacing.sm,
+    letterSpacing: -0.8,
+    fontVariant: ['tabular-nums'],
+  },
 });

@@ -1,5 +1,5 @@
-import { Tabs } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { colors, font } from '@/theme/theme';
 
@@ -10,13 +10,17 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textFaint,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          paddingTop: 6,
+          paddingTop: 8,
+          paddingBottom: 8,
+          height: 68,
         },
-        tabBarLabelStyle: { fontSize: font.xs, fontWeight: '700' },
+        tabBarItemStyle: { paddingVertical: 2 },
+        tabBarLabelStyle: { fontSize: font.xs, fontWeight: '700', marginTop: 2 },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
@@ -25,7 +29,11 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.home'),
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={typeof color === 'string' ? color : colors.textFaint} />
+            <Ionicons
+              name={focused ? 'home' : 'home-outline'}
+              size={focused ? size + 1 : size}
+              color={typeof color === 'string' ? color : colors.textMuted}
+            />
           ),
         }}
       />
@@ -34,7 +42,11 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.customers'),
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'people' : 'people-outline'} size={size} color={typeof color === 'string' ? color : colors.textFaint} />
+            <Ionicons
+              name={focused ? 'people' : 'people-outline'}
+              size={focused ? size + 1 : size}
+              color={typeof color === 'string' ? color : colors.textMuted}
+            />
           ),
         }}
       />
@@ -43,7 +55,11 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.settings'),
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'settings' : 'settings-outline'} size={size} color={typeof color === 'string' ? color : colors.textFaint} />
+            <Ionicons
+              name={focused ? 'settings' : 'settings-outline'}
+              size={focused ? size + 1 : size}
+              color={typeof color === 'string' ? color : colors.textMuted}
+            />
           ),
         }}
       />

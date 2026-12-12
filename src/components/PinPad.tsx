@@ -55,7 +55,7 @@ export function PinPad({ onComplete, clearToken = 0, error, footer, length = 4 }
               onPress={() => press(key)}
               accessibilityRole="button"
               accessibilityLabel={key === 'back' ? t('common.delete') : key}
-              android_ripple={{ color: 'rgba(15,118,110,0.12)' }}
+              android_ripple={{ color: 'rgba(11,107,99,0.12)' }}
               style={({ pressed }) => [styles.key, styles.keyFill, pressed && styles.pressed]}
             >
               {key === 'back' ? (

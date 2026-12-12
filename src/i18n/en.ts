@@ -55,6 +55,7 @@ export default {
     reactivate: 'Activate again',
     viewBills: 'View bill',
     pending: 'Pending',
+    countPending: '{{count}} customers · {{amount}} pending',
     monthly: 'This month',
   },
   shift: { morning: 'Morning', evening: 'Evening', both: 'Both' },
@@ -98,6 +99,9 @@ export default {
     qtyUpdated: 'Quantity updated',
     noMilkOn: 'Marked "no milk"',
     markNoMilk: 'No milk this day',
+    legendDelivered: 'Delivered',
+    legendSkipped: 'No milk',
+    today: 'Today',
   },
   bill: {
     title: 'Monthly Bill',

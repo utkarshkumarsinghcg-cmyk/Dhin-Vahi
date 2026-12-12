@@ -15,7 +15,7 @@ export function EmptyState({ icon = 'leaf-outline', title, body, actionLabel, on
   return (
     <View style={styles.wrap}>
       <View style={styles.iconCircle}>
-        <Ionicons name={icon} size={34} color={colors.primary} />
+        <Ionicons name={icon} size={36} color={colors.primary} />
       </View>
       <Text style={styles.title}>{title}</Text>
       {body ? <Text style={styles.body}>{body}</Text> : null}
@@ -29,26 +29,30 @@ export function EmptyState({ icon = 'leaf-outline', title, body, actionLabel, on
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg },
   iconCircle: {
-    width: 76,
-    height: 76,
+    width: 84,
+    height: 84,
     borderRadius: radius.pill,
     backgroundColor: colors.primaryTint,
+    borderWidth: 1,
+    borderColor: colors.primaryRing,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
   },
   title: {
-    fontSize: font.lg,
+    fontSize: font.xl,
     fontWeight: '800',
     color: colors.text,
     textAlign: 'center',
     marginBottom: spacing.xs,
+    letterSpacing: -0.3,
+    lineHeight: 28,
   },
   body: {
     fontSize: font.md,
     color: colors.textMuted,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 23,
     maxWidth: 300,
   },
   action: { marginTop: spacing.xl, alignSelf: 'stretch' },

@@ -55,6 +55,7 @@ export default {
     reactivate: 'ફરી ચાલુ કરો',
     viewBills: 'બિલ જુઓ',
     pending: 'બાકી',
+    countPending: '{{count}} ગ્રાહક · {{amount}} બાકી',
     monthly: 'આ મહિનો',
   },
   shift: { morning: 'સવાર', evening: 'સાંજ', both: 'બંને' },
@@ -98,6 +99,9 @@ export default {
     qtyUpdated: 'જથ્થો બદલાયો',
     noMilkOn: '"દૂધ નહીં" નોંધ્યું',
     markNoMilk: 'આ દિવસે દૂધ નહીં',
+    legendDelivered: 'પહોંચાડ્યું',
+    legendSkipped: 'દૂધ નહીં',
+    today: 'આજે',
   },
   bill: {
     title: 'મહિનાનું બિલ',

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { CustomerForm } from '@/components/CustomerForm';
 import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
@@ -79,25 +80,27 @@ export default function EditCustomerScreen() {
       ) : !customer ? (
         <EmptyState icon="person-outline" title={t('detail.notFound')} />
       ) : (
-        <CustomerForm
-          initial={customer}
-          submitLabel={t('common.save')}
-          onSubmit={save}
-        >
-          <View style={styles.extra}>
-            {customer.active === 1 ? (
-              <Button title={t('customers.deactivate')} variant="danger" onPress={confirmDeactivate} />
-            ) : (
-              <Button
-                title={t('customers.reactivate')}
-                variant="secondary"
-                onPress={() => {
-                  void toggleActive(true);
-                }}
-              />
-            )}
-          </View>
-        </CustomerForm>
+        <Card style={styles.formCard}>
+          <CustomerForm initial={customer} submitLabel={t('common.save')} onSubmit={save}>
+            <View style={styles.extra}>
+              {customer.active === 1 ? (
+                <Button
+                  title={t('customers.deactivate')}
+                  variant="danger"
+                  onPress={confirmDeactivate}
+                />
+              ) : (
+                <Button
+                  title={t('customers.reactivate')}
+                  variant="secondary"
+                  onPress={() => {
+                    void toggleActive(true);
+                  }}
+                />
+              )}
+            </View>
+          </CustomerForm>
+        </Card>
       )}
     </Screen>
   );
@@ -105,5 +108,6 @@ export default function EditCustomerScreen() {
 
 const styles = StyleSheet.create({
   loading: { paddingVertical: spacing.xxl * 2, alignItems: 'center' },
+  formCard: { paddingTop: spacing.lg },
   extra: { marginTop: spacing.md },
 });

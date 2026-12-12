@@ -137,18 +137,26 @@ export default function BillScreen() {
         <>
           <Card style={styles.summary}>
             <View style={styles.summaryTop}>
-              <View>
-                <Text style={styles.customerName}>{customer.name}</Text>
+              <View style={styles.summaryHeading}>
+                {vendorName.trim() ? (
+                  <Text style={styles.vendor} numberOfLines={1}>
+                    {vendorName.trim()}
+                  </Text>
+                ) : null}
+                <Text style={styles.customerName} numberOfLines={1}>
+                  {customer.name}
+                </Text>
                 <Text style={styles.period}>{monthLabel(t, year, month)}</Text>
               </View>
               <View style={styles.daysPill}>
-                <Text style={styles.daysPillText}>
-                  {data.daysDelivered} · {t('bill.daysDelivered')}
+                <Text style={styles.daysNumber}>{data.daysDelivered}</Text>
+                <Text style={styles.daysLabel} numberOfLines={1}>
+                  {t('bill.daysDelivered')}
                 </Text>
               </View>
             </View>
 
-            <View style={styles.divider} />
+            <View style={styles.dashed} />
 
             <View style={styles.lineRow}>
               <Text style={styles.lineLabel}>{t('bill.totalLitres')}</Text>
@@ -168,7 +176,9 @@ export default function BillScreen() {
             ) : null}
             <View style={styles.lineRow}>
               <Text style={styles.lineLabel}>{t('bill.paid')}</Text>
-              <Text style={styles.lineValue}>{formatRupees(data.bill.paidPaise)}</Text>
+              <Text style={[styles.lineValue, styles.paidValue]}>
+                {formatRupees(data.bill.paidPaise)}
+              </Text>
             </View>
 
             <View style={styles.dueRow}>
@@ -200,7 +210,13 @@ export default function BillScreen() {
             loading={sharing}
           />
 
-          <Text style={styles.sectionTitle}>{t('detail.deliveries')}</Text>
+          <View style={styles.tableTitleRow}>
+            <Text style={styles.sectionTitle}>{t('detail.deliveries')}</Text>
+            <Text style={styles.tableHint}>
+              {mlToLitres(data.bill.totalMl)} {t('common.litre')}
+            </Text>
+          </View>
+
           {data.deliveries.length === 0 ? (
             <Card muted>
               <Text style={styles.muted}>{t('bill.noDeliveries')}</Text>
@@ -213,8 +229,11 @@ export default function BillScreen() {
                 <Text style={[styles.th, styles.colNum]}>{t('common.litre')}</Text>
                 <Text style={[styles.th, styles.colNum]}>{t('bill.amount')}</Text>
               </View>
-              {data.deliveries.map((delivery) => (
-                <View key={delivery.id} style={styles.tableRow}>
+              {data.deliveries.map((delivery, index) => (
+                <View
+                  key={delivery.id}
+                  style={[styles.tableRow, index % 2 === 1 && styles.tableRowAlt]}
+                >
                   <Text style={[styles.td, styles.colDate]}>{delivery.date.slice(8, 10)}</Text>
                   <Text style={[styles.td, styles.colShift]} numberOfLines={1}>
                     {t(`shift.${delivery.shift}`)}
@@ -222,7 +241,7 @@ export default function BillScreen() {
                   <Text style={[styles.td, styles.colNum]}>
                     {delivery.qty_ml === 0 ? t('common.unknown') : mlToLitres(delivery.qty_ml)}
                   </Text>
-                  <Text style={[styles.td, styles.colNum]}>
+                  <Text style={[styles.td, styles.colNum, styles.tdAmount]}>
                     {formatRupees(Math.round((delivery.qty_ml * delivery.rate_per_litre_paise) / 1000))}
                   </Text>
                 </View>
@@ -236,54 +255,135 @@ export default function BillScreen() {
 }
 
 const styles = StyleSheet.create({
-  loading: { paddingVertical: spacing.xxl * 2, alignItems: 'center' },
-  summary: { gap: 2 },
-  summaryTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm },
-  customerName: { fontSize: font.xl, fontWeight: '800', color: colors.text },
-  period: { fontSize: font.sm, color: colors.textMuted, marginTop: 2 },
+  loading: { paddingVertical: spacing.xxxl * 2, alignItems: 'center' },
+
+  summary: { paddingVertical: spacing.xl },
+  summaryTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  summaryHeading: { flex: 1 },
+  vendor: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  customerName: {
+    fontSize: font.xl,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.4,
+  },
+  period: { fontSize: font.sm, color: colors.textMuted, marginTop: 3 },
   daysPill: {
     backgroundColor: colors.primaryTint,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 5,
+    paddingVertical: 7,
+    alignItems: 'center',
+    maxWidth: 108,
   },
-  daysPillText: { fontSize: 11, fontWeight: '800', color: colors.primary },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.md },
-  lineRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
+  daysNumber: {
+    fontSize: font.lg,
+    fontWeight: '800',
+    color: colors.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  daysLabel: { fontSize: 9, fontWeight: '700', color: colors.primary },
+
+  dashed: {
+    borderBottomWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
+    marginVertical: spacing.md,
+  },
+  lineRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 5,
+    gap: spacing.sm,
+  },
   lineLabel: { fontSize: font.md, color: colors.textMuted },
-  lineValue: { fontSize: font.md, fontWeight: '700', color: colors.text },
+  lineValue: {
+    fontSize: font.md,
+    fontWeight: '700',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  paidValue: { color: colors.success },
   dueRow: {
     marginTop: spacing.md,
     backgroundColor: colors.primary,
     borderRadius: radius.md,
-    padding: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  dueLabel: { fontSize: font.md, fontWeight: '700', color: 'rgba(255,255,255,0.9)' },
-  dueValue: { fontSize: font.xl, fontWeight: '800', color: colors.white, flexShrink: 1 },
+  dueLabel: { fontSize: font.sm, fontWeight: '700', color: colors.onHeroMuted },
+  dueValue: {
+    fontSize: font.xl,
+    fontWeight: '800',
+    color: colors.white,
+    flexShrink: 1,
+    letterSpacing: -0.5,
+    fontVariant: ['tabular-nums'],
+  },
+
   whatsapp: { marginTop: spacing.lg, marginBottom: spacing.sm },
+
+  tableTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+  },
   sectionTitle: {
     fontSize: font.lg,
     fontWeight: '800',
     color: colors.text,
-    marginTop: spacing.xl,
-    marginBottom: spacing.sm,
+    letterSpacing: -0.3,
+  },
+  tableHint: {
+    fontSize: font.sm,
+    fontWeight: '700',
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   muted: { fontSize: font.sm, color: colors.textMuted },
+
   tableCard: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
   tableHead: {
     flexDirection: 'row',
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  th: { fontSize: font.xs, fontWeight: '800', color: colors.textFaint, textTransform: 'uppercase' },
-  tableRow: { flexDirection: 'row', paddingVertical: 8, alignItems: 'center' },
-  td: { fontSize: font.sm, color: colors.text },
-  colDate: { width: 42 },
+  th: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  tableRow: {
+    flexDirection: 'row',
+    paddingVertical: 9,
+    alignItems: 'center',
+    borderRadius: 6,
+  },
+  tableRowAlt: { backgroundColor: colors.surfaceMuted },
+  td: { fontSize: font.sm, color: colors.text, fontVariant: ['tabular-nums'] },
+  tdAmount: { fontWeight: '700' },
+  colDate: { width: 44 },
   colShift: { flex: 1 },
-  colNum: { width: 78, textAlign: 'right' },
+  colNum: { width: 76, textAlign: 'right' },
 });

@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button';
 import { Notice } from './Notice';
@@ -74,8 +75,23 @@ export function DayEditor({ visible, customer, date, deliveries, onClose, onSave
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
         <View style={styles.content}>
-          <Text style={styles.title}>{t('detail.editQty')}</Text>
-          <Text style={styles.subtitle}>{formatDate(date)}</Text>
+          <View style={styles.head}>
+            <View style={styles.headText}>
+              <Text style={styles.title}>{t('detail.editQty')}</Text>
+              <Text style={styles.subtitle}>
+                {customer.name} · {formatDate(date)}
+              </Text>
+            </View>
+            <Pressable
+              onPress={onClose}
+              style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+              hitSlop={6}
+            >
+              <Ionicons name="close" size={22} color={colors.text} />
+            </Pressable>
+          </View>
 
           {error ? <Notice message={error} tone="error" /> : null}
 
@@ -103,8 +119,21 @@ export function DayEditor({ visible, customer, date, deliveries, onClose, onSave
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.xl, gap: spacing.sm },
-  title: { fontSize: font.xxl, fontWeight: '800', color: colors.text },
-  subtitle: { fontSize: font.md, color: colors.textMuted, marginBottom: spacing.md },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  headText: { flex: 1 },
+  close: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: { fontSize: font.xxl, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
+  subtitle: { fontSize: font.sm, color: colors.textMuted, marginTop: 3, marginBottom: spacing.sm },
+  pressed: { opacity: 0.65 },
   rows: { gap: spacing.md },
   row: {
     backgroundColor: colors.surface,
