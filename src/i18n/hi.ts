@@ -74,6 +74,9 @@ export default {
     changeQty: 'मात्रा',
     addQty: '{{qty}} जोड़ें',
     removeQty: '{{qty}} घटाएँ',
+    unsavedTitle: 'बिना सेव किए बदलाव',
+    unsavedMessage: 'यह एंट्री अभी सेव नहीं हुई है। बिना सेव किए जाएँ?',
+    discard: 'छोड़ दें',
   },
   detail: {
     title: 'ग्राहक',

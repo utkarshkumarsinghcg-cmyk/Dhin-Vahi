@@ -1,10 +1,22 @@
 import { describe, it, expect } from '@jest/globals';
-import { validateName, validatePhone, parseQuantityMl, parseRatePaise } from './validation';
+import {
+  validateName,
+  validatePhone,
+  parseQuantityMl,
+  parseRatePaise,
+  parseAmountPaise,
+  validatePin,
+} from './validation';
 
 describe('validation', () => {
   it('requires a name', () => {
     expect(validateName('   ')).toBe('errors.nameRequired');
     expect(validateName('Ramesh')).toBeNull();
+  });
+
+  it('rejects very long names', () => {
+    expect(validateName('a'.repeat(81))).toBe('errors.nameTooLong');
+    expect(validateName('a'.repeat(80))).toBeNull();
   });
 
   it('accepts empty or valid Indian mobile numbers only', () => {
@@ -25,5 +37,18 @@ describe('validation', () => {
   it('parses rupees to paise without float drift', () => {
     expect(parseRatePaise('62.50')).toBe(6250);
     expect(parseRatePaise('0')).toBeNull();
+  });
+
+  it('parses payment amounts', () => {
+    expect(parseAmountPaise('500')).toBe(50000);
+    expect(parseAmountPaise('99.99')).toBe(9999);
+    expect(parseAmountPaise('0')).toBeNull();
+    expect(parseAmountPaise('abc')).toBeNull();
+  });
+
+  it('accepts only a 4-digit PIN', () => {
+    expect(validatePin('1234')).toBeNull();
+    expect(validatePin('123')).toBe('errors.pinInvalid');
+    expect(validatePin('12a4')).toBe('errors.pinInvalid');
   });
 });

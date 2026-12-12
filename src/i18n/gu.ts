@@ -75,6 +75,9 @@ export default {
     changeQty: 'જથ્થો',
     addQty: '{{qty}} ઉમેરો',
     removeQty: '{{qty}} ઘટાડો',
+    unsavedTitle: 'સેવ ન થયેલ ફેરફાર',
+    unsavedMessage: 'આ એન્ટ્રી હજી સેવ થઈ નથી. સેવ કર્યા વગર જવું છે?',
+    discard: 'કાઢી નાખો',
   },
   detail: {
     title: 'ગ્રાહક',

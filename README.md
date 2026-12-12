@@ -24,7 +24,8 @@ npm run check:i18n # every translation file vs en.ts
 ```
 
 First launch: pick a language (English / हिन्दी / ગુજરાતી), then add a customer.
-The database is created on first start (`dinvahi.db`, WAL mode).
+The database is created on first start (`dinvahi.db`, WAL mode). Everything works
+with no internet.
 
 ## What is built
 
@@ -74,8 +75,21 @@ No screen changes are needed. `npm run check:i18n` lists missing keys.
 
 ## Not built yet
 
-- Firebase phone-OTP backup/restore (Step 7 in `PROMPTS.md`).
-- Play Store release config (Step 8): EAS build, store listing, privacy policy.
+- Cloud backup (Step 7): the full plan, packages, Firestore layout and security
+  rules are in [`docs/FIREBASE_BACKUP_PLAN.md`](docs/FIREBASE_BACKUP_PLAN.md).
+  It needs your Firebase project and a development build, so it is intentionally
+  deferred until real vendors are using v1.
+
+## Release
+
+- [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) - EAS setup, test APK,
+  production AAB, Play Console upload, common errors.
+- [`docs/STORE_LISTING.md`](docs/STORE_LISTING.md) - English + Gujarati store
+  text, screenshots, data safety answers.
+- [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md) - privacy policy (English
+  and Gujarati). Fill in the support email and host it publicly before upload.
+- `eas.json` is ready with `development`, `preview` (APK) and `production` (AAB)
+  profiles.
 
 ## Dependency note
 

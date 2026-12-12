@@ -111,7 +111,7 @@ export function CustomerForm({ initial, submitLabel, onSubmit, children }: Props
         onChangeText={setPhone}
         placeholder={t('customers.phonePlaceholder')}
         keyboardType="phone-pad"
-        maxLength={13}
+        maxLength={16}
         error={errors.phone ? t(errors.phone) : null}
       />
 

@@ -75,6 +75,9 @@ export default {
     changeQty: 'Quantity',
     addQty: 'Add {{qty}}',
     removeQty: 'Reduce {{qty}}',
+    unsavedTitle: 'Unsaved changes',
+    unsavedMessage: 'This entry is not saved yet. Leave without saving?',
+    discard: 'Discard',
   },
   detail: {
     title: 'Customer',

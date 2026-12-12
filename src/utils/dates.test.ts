@@ -1,5 +1,15 @@
 import { describe, it, expect } from '@jest/globals';
-import { todayISO, addDays, addMonths, daysInMonth, parseISODate, toISODate, monthLabel } from './dates';
+import {
+  todayISO,
+  addDays,
+  addMonths,
+  daysInMonth,
+  parseISODate,
+  toISODate,
+  monthLabel,
+  weekdayIndex,
+  localeFor,
+} from './dates';
 import type { TFunction } from 'i18next';
 
 const t = ((key: string) => key) as unknown as TFunction;
@@ -31,5 +41,13 @@ describe('date helpers', () => {
   it('labels months through i18n keys', () => {
     expect(monthLabel(t, 2026, 1)).toBe('months.jan 2026');
     expect(todayISO()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('knows weekdays and locale tags', () => {
+    expect(weekdayIndex('2026-12-12')).toBe(6); // Saturday
+    expect(weekdayIndex('2026-12-13')).toBe(0); // Sunday
+    expect(localeFor('gu')).toBe('gu-IN');
+    expect(localeFor('en')).toBe('en-IN');
+    expect(localeFor('hi')).toBe('hi-IN');
   });
 });

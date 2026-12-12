@@ -66,6 +66,8 @@ export default function BillScreen() {
       return;
     }
     setNotice(null);
+    const rates = new Set(data.deliveries.map((d) => d.rate_per_litre_paise));
+    const singleRate = rates.size === 1 ? [...rates][0] : undefined;
     const message = buildBillMessage(t, {
       customerName: customer.name,
       vendorName,
@@ -75,6 +77,7 @@ export default function BillScreen() {
       totalPaise: data.bill.totalPaise,
       paidPaise: data.bill.paidPaise,
       balancePaise: data.bill.balancePaise,
+      ratePerLitrePaise: singleRate,
     });
     const ok = await sendWhatsApp(toIndianE164(customer.phone), message);
     if (!ok) Alert.alert(t('bill.whatsappError'));

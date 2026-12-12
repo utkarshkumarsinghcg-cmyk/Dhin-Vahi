@@ -128,11 +128,15 @@ export default function SettingsScreen() {
     try {
       await updateSettings({ [SETTING_KEYS.reminderHour]: String(value) });
       if (reminderEnabled) {
-        await scheduleDailyReminder(
+        const ok = await scheduleDailyReminder(
           value,
           t('notifications.reminderTitle'),
           t('notifications.reminderBody'),
         );
+        if (!ok) {
+          await updateSettings({ [SETTING_KEYS.reminderEnabled]: '0' });
+          Alert.alert(t('errors.permissionDenied'));
+        }
       }
     } catch {
       setError(t('settings.saveError'));

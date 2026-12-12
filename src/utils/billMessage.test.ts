@@ -22,6 +22,7 @@ const strings: Record<string, string> = {
   'shift.evening': 'Evening',
   'shift.both': 'Both',
   'customers.shift': 'Shift',
+  'customers.perLitre': 'per litre',
   'common.litre': 'L',
   'months.jan': 'January',
   'months.feb': 'February',
@@ -55,6 +56,14 @@ describe('buildBillMessage', () => {
   it('adds the vendor name when given', () => {
     const message = buildBillMessage(t, { ...bill, vendorName: 'Patel Dairy' });
     expect(message).toContain('Patel Dairy');
+  });
+
+  it('shows the rate only when the month used a single rate', () => {
+    const withRate = buildBillMessage(t, { ...bill, ratePerLitrePaise: 6000 });
+    expect(withRate).toContain('Rate: ₹60 per litre');
+
+    const withoutRate = buildBillMessage(t, bill);
+    expect(withoutRate).not.toContain('Rate:');
   });
 });
 

@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Alert,
+  BackHandler,
   FlatList,
   Pressable,
   StyleSheet,
@@ -86,40 +88,72 @@ export default function EntryScreen() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
 
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError(null);
-    getEntryRows(date, shift)
-      .then((list) => {
-        if (!alive) return;
-        const next = new Map<number, number>();
-        for (const row of list) {
-          next.set(row.id, row.saved_qty_ml ?? row.default_qty_ml);
-        }
-        setRows(list);
-        setQuantities(next);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!alive) return;
-        setError(t('errors.loadFailed'));
-        setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [date, shift, t]);
+  const loadRows = useCallback(async () => {
+    const list = await getEntryRows(date, shift);
+    const next = new Map<number, number>();
+    for (const row of list) {
+      next.set(row.id, row.saved_qty_ml ?? row.default_qty_ml);
+    }
+    setRows(list);
+    setQuantities(next);
+    setDirty(false);
+  }, [date, shift]);
+
+  // Reload on focus too: a customer may have been added from the empty state.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      setLoading(true);
+      setError(null);
+      loadRows()
+        .catch(() => {
+          if (alive) setError(t('errors.loadFailed'));
+        })
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
+      return () => {
+        alive = false;
+      };
+    }, [loadRows, t]),
+  );
 
   const setQty = useCallback((id: number, ml: number) => {
     setNotice(null);
+    setDirty(true);
     setQuantities((prev) => {
       const next = new Map(prev);
       next.set(id, ml);
       return next;
     });
   }, []);
+
+  /** Ask before throwing away a shift the vendor has edited but not saved. */
+  const confirmDiscard = useCallback(
+    (action: () => void) => {
+      if (!dirty) {
+        action();
+        return;
+      }
+      Alert.alert(t('entry.unsavedTitle'), t('entry.unsavedMessage'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('entry.discard'), style: 'destructive', onPress: action },
+      ]);
+    },
+    [dirty, t],
+  );
+
+  // Android hardware back must not silently drop the entry.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!dirty) return false;
+      confirmDiscard(() => router.back());
+      return true;
+    });
+    return () => sub.remove();
+  }, [confirmDiscard, dirty, router]);
 
   const totals = useMemo(() => {
     let ml = 0;
@@ -148,8 +182,8 @@ export default function EntryScreen() {
       }));
       await saveDeliveries(payload);
 
-      const fresh = await getEntryRows(date, shift);
-      setRows(fresh);
+      await loadRows();
+      setDirty(false);
       setNotice(t('entry.savedToastCount', { count: payload.length }));
     } catch {
       setError(t('entry.saveError'));
@@ -166,19 +200,19 @@ export default function EntryScreen() {
         <Header
           title={t('entry.title')}
           subtitle={formatDate(date, localeFor(i18n.language))}
-          onBack={() => router.back()}
+          onBack={() => confirmDiscard(() => router.back())}
         />
 
         <View style={styles.dateRow}>
           <Pressable
-            onPress={() => setDate((d) => addDays(d, -1))}
+            onPress={() => confirmDiscard(() => setDate((d) => addDays(d, -1)))}
             style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
             accessibilityRole="button"
           >
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
           <Pressable
-            onPress={() => setDate(todayISO())}
+            onPress={() => confirmDiscard(() => setDate(todayISO()))}
             style={({ pressed }) => [styles.dateField, pressed && styles.pressed]}
           >
             <Ionicons name="calendar-outline" size={18} color={colors.primary} />
@@ -187,7 +221,7 @@ export default function EntryScreen() {
             </Text>
           </Pressable>
           <Pressable
-            onPress={() => setDate((d) => addDays(d, 1))}
+            onPress={() => confirmDiscard(() => setDate((d) => addDays(d, 1)))}
             style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
             accessibilityRole="button"
           >
@@ -198,8 +232,10 @@ export default function EntryScreen() {
         <Segmented
           value={shift}
           onChange={(value) => {
-            setShift(value);
-            setNotice(null);
+            confirmDiscard(() => {
+              setShift(value);
+              setNotice(null);
+            });
           }}
           options={[
             { value: 'morning', label: t('shift.morning') },

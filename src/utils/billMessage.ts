@@ -14,6 +14,8 @@ export interface BillMessageInput {
   totalPaise: number;
   paidPaise: number;
   balancePaise: number;
+  /** Only set when the whole month used one rate (rate can change mid-month). */
+  ratePerLitrePaise?: number;
 }
 
 export function buildBillMessage(t: TFunction, input: BillMessageInput): string {
@@ -22,10 +24,19 @@ export function buildBillMessage(t: TFunction, input: BillMessageInput): string 
     '',
     `*${t('bill.title')} — ${monthLabel(t, input.year, input.month)}*`,
     `${t('bill.totalLitres')}: ${mlToLitres(input.totalMl)} ${t('common.litre')}`,
+  ];
+
+  if (input.ratePerLitrePaise) {
+    lines.push(
+      `${t('bill.rate')}: ${formatRupees(input.ratePerLitrePaise)} ${t('customers.perLitre')}`,
+    );
+  }
+
+  lines.push(
     `${t('bill.total')}: ${formatRupees(input.totalPaise)}`,
     `${t('bill.paid')}: ${formatRupees(input.paidPaise)}`,
     `${t('bill.balance')}: ${formatRupees(input.balancePaise)}`,
-  ];
+  );
 
   if (input.vendorName?.trim()) {
     lines.push('', t('bill.messageThanks'), `— ${input.vendorName.trim()}`);

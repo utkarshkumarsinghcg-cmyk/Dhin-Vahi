@@ -86,13 +86,19 @@ export default function HomeScreen() {
   const vendorName = useApp((s) => s.vendorName);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const today = todayISO();
+  const [today, setToday] = useState(todayISO());
 
   useFocusEffect(
     useCallback(() => {
+      // Recompute on focus so an app left open overnight shows the new date.
+      const current = todayISO();
+      if (current !== today) {
+        setToday(current);
+        return;
+      }
       let alive = true;
       setError(null);
-      getDashboardStats(today)
+      getDashboardStats(current)
         .then((result) => {
           if (alive) setStats(result);
         })
